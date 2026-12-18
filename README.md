@@ -42,6 +42,14 @@ example "make a carrstack theme with a navy sidebar". It publishes
 editor stays on that machine until you export it as JSON into `themes/`. The
 filename is the theme id, so keep it when updating a theme.
 
+## Zen Browser
+
+`zen/` holds Zen Browser's Obsidian Liquid Glass theme (`zen/chrome/userChrome.css`,
+`zen/chrome/userContent.css`) and pinned-tab / acrylic preferences (`zen/user.js`).
+On any machine with Zen Browser installed, the sync links the active profile's
+`chrome/` folder to `zen/chrome/` and keeps `user.js` in sync. Restart Zen after
+pulling changes.
+
 ## Setup on a machine
 
 Needs `node` and `git` with push access to this repo.

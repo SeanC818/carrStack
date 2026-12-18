@@ -38,6 +38,14 @@ const THEMES = path.join(ROOT, 'themes');
 // T3 Code publishes every <id>.json in this folder as a theme. It accepts a linked folder, not linked files.
 const T3_USERDATA = process.env.T3_USERDATA_DIR || path.join(os.homedir(), '.t3', 'userdata');
 const T3_THEMES = path.join(T3_USERDATA, 'themes');
+const ZEN_DIR = path.join(ROOT, 'zen');
+const ZEN_CHROME = path.join(ZEN_DIR, 'chrome');
+const ZEN_USER_JS = path.join(ZEN_DIR, 'user.js');
+const ZEN_BASE = IS_WIN && process.env.APPDATA
+  ? path.join(process.env.APPDATA, 'zen')
+  : IS_MAC
+    ? path.join(os.homedir(), 'Library', 'Application Support', 'zen')
+    : path.join(os.homedir(), '.zen');
 const GEMINI_DIR = home('GEMINI_HOME', '.gemini'); // Gemini CLI and Antigravity read GEMINI.md here
 const OPENCODE_DIR = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'opencode');
 // Each file is only written when its tool's folder exists on this machine.
@@ -200,6 +208,58 @@ function linkThemes() {
   return notes;
 }
 
+function findZenProfile() {
+  if (!fs.existsSync(ZEN_BASE)) return null;
+  for (const iniName of ['installs.ini', 'profiles.ini']) {
+    const iniPath = path.join(ZEN_BASE, iniName);
+    if (!fs.existsSync(iniPath)) continue;
+    const text = fs.readFileSync(iniPath, 'utf8');
+    const defMatch = text.match(/^\s*Default=(.+)$/m);
+    if (defMatch) {
+      const candidate = path.resolve(ZEN_BASE, defMatch[1].trim());
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
+// Links Zen Browser's chrome folder and syncs user.js on machines with Zen installed.
+function linkZen() {
+  const notes = [];
+  const profile = findZenProfile();
+  if (!profile || !fs.existsSync(ZEN_CHROME)) return notes;
+  const destChrome = path.join(profile, 'chrome');
+  let stat = null;
+  try {
+    stat = fs.lstatSync(destChrome);
+  } catch {}
+  let chromeLinked = false;
+  if (stat?.isSymbolicLink()) {
+    const real = realOrNull(destChrome);
+    if (real && samePath(real, realOrNull(ZEN_CHROME))) {
+      chromeLinked = true;
+    } else {
+      removeLink(destChrome);
+    }
+  } else if (stat) {
+    notes.push(`backed up ${destChrome} to ${backup(destChrome, 'zen')}`);
+  }
+  if (!chromeLinked) {
+    fs.symlinkSync(ZEN_CHROME, destChrome, IS_WIN ? 'junction' : 'dir');
+    notes.push(`linked ${destChrome}`);
+  }
+  if (fs.existsSync(ZEN_USER_JS)) {
+    const destUserJs = path.join(profile, 'user.js');
+    const want = fs.readFileSync(ZEN_USER_JS, 'utf8');
+    const have = fs.existsSync(destUserJs) ? fs.readFileSync(destUserJs, 'utf8') : null;
+    if (have !== want) {
+      fs.writeFileSync(destUserJs, want);
+      notes.push(`updated ${destUserJs}`);
+    }
+  }
+  return notes;
+}
+
 function linkProblems() {
   const problems = [];
   for (const target of TARGETS) {
@@ -212,6 +272,12 @@ function linkProblems() {
   if (fs.existsSync(T3_USERDATA)) {
     const real = realOrNull(T3_THEMES);
     if (!real || !samePath(real, realOrNull(THEMES) ?? '')) problems.push(`${T3_THEMES} is not linked to the repo`);
+  }
+  const zenProfile = findZenProfile();
+  if (zenProfile && fs.existsSync(ZEN_CHROME)) {
+    const destChrome = path.join(zenProfile, 'chrome');
+    const real = realOrNull(destChrome);
+    if (!real || !samePath(real, realOrNull(ZEN_CHROME) ?? '')) problems.push(`${destChrome} is not linked to the repo`);
   }
   return problems;
 }
@@ -262,7 +328,7 @@ function exchange(reason) {
         return readJson(STATUS, null);
       }
     }
-    const notes = [...link(), ...linkThemes()];
+    const notes = [...link(), ...linkThemes(), ...linkZen()];
     writeInstructions();
     for (const n of notes) log(n);
     const parts = [reason];

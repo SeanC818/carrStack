@@ -409,8 +409,43 @@ function watch() {
     log(`watching ${ROOT} (pid ${process.pid})`);
   }
 
+  // A pull (or a local edit) can change this script, but a running process keeps the code it loaded.
+  // When the file on disk differs, hand over to a fresh watcher, unless the new code fails to parse.
+  let restarting = false;
+  let badSource = null;
+  const restartIfUpdated = () => {
+    if (restarting) return;
+    let current;
+    try {
+      current = fs.readFileSync(SELF, 'utf8');
+    } catch {
+      return;
+    }
+    if (current === SELF_SOURCE || current === badSource) return;
+    const check = spawnSync(process.execPath, ['--check', SELF], { encoding: 'utf8', windowsHide: true });
+    if (check.status !== 0) {
+      badSource = current;
+      setStatus('error', `sync.mjs changed but fails to parse, still running the old code: ${(check.stderr || '').trim().split('\n')[0]}`);
+      return;
+    }
+    restarting = true;
+    log('sync.mjs changed, restarting watcher');
+    server.close(() => {
+      spawn(process.execPath, [SELF, '--watch'], { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      process.exit(0);
+    });
+  };
+
+  const sync = (reason) => {
+    const status = exchange(reason);
+    setTimeout(restartIfUpdated, 500);
+    return status;
+  };
+
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
-  process.on('exit', () => fs.rmSync(HEARTBEAT, { force: true }));
+  process.on('exit', () => {
+    if (!restarting) fs.rmSync(HEARTBEAT, { force: true });
+  });
   listen();
 }
 

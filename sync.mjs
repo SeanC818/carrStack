@@ -14,6 +14,7 @@ const STATUS = path.join(STATE, 'status.json');
 const HEARTBEAT = path.join(STATE, 'heartbeat.json');
 const CONFIG = path.join(ROOT, 'carrstack.json');
 const SELF = fileURLToPath(import.meta.url);
+const SELF_SOURCE = fs.readFileSync(SELF, 'utf8');
 const IS_WIN = process.platform === 'win32';
 const IS_MAC = process.platform === 'darwin';
 const DEBOUNCE_MS = 3000;
@@ -363,7 +364,7 @@ function watch() {
         log('stopped by request');
         sock.end('stopping', () => process.exit(0));
       } else if (cmd === 'sync') {
-        sock.end(JSON.stringify(exchange('manual sync')));
+        sock.end(JSON.stringify(sync('manual sync')));
       } else {
         sock.end(String(process.pid));
       }
@@ -395,17 +396,17 @@ function watch() {
     const rel = file.split(path.sep).join('/');
     if (rel === '.git' || rel.startsWith('.git/') || rel === '.state' || rel.startsWith('.state/')) return;
     clearTimeout(timer);
-    timer = setTimeout(() => exchange(`edit ${rel}`), DEBOUNCE_MS);
+    timer = setTimeout(() => sync(`edit ${rel}`), DEBOUNCE_MS);
   };
 
   function start() {
     beat();
     setInterval(beat, HEARTBEAT_MS);
-    exchange('startup');
+    sync('startup');
     fs.watch(ROOT, { recursive: true }, (_event, file) => onEdit(file)).on('error', (e) => {
       setStatus('error', `file watch failed, run \`node sync.mjs --restart\`: ${e.message}`);
     });
-    setInterval(() => exchange('poll'), PULL_MS);
+    setInterval(() => sync('poll'), PULL_MS);
     log(`watching ${ROOT} (pid ${process.pid})`);
   }
 

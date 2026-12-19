@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// The watcher restarts itself onto the new code whenever this file changes (a pull or a local edit).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

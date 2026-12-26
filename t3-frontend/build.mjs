@@ -1,16 +1,28 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const appResources = process.env.T3_APP_RESOURCES ?? join(process.env.LOCALAPPDATA, "Programs", "t3code", "resources");
-const serverAsar = join(appResources, "server.asar");
+// Windows keeps the client in server.asar; macOS keeps it in the .app's app.asar.
+function defaultResources() {
+  if (process.platform === "win32") return join(process.env.LOCALAPPDATA, "Programs", "t3code", "resources");
+  if (process.platform === "darwin") {
+    for (const dir of ["/Applications", join(homedir(), "Applications")]) {
+      if (!existsSync(dir)) continue;
+      const app = readdirSync(dir).filter((name) => /^T3 Code.*\.app$/.test(name)).sort()[0];
+      if (app) return join(dir, app, "Contents", "Resources");
+    }
+  }
+  throw new Error("T3 Code not found: set T3_APP_RESOURCES to the app's resources folder");
+}
+const appResources = process.env.T3_APP_RESOURCES ?? defaultResources();
+const serverAsar = ["server.asar", "app.asar"].map((name) => join(appResources, name)).find(existsSync);
 const out = join(here, "frontend");
 const tags = ['<script src="/limits-tap.js"></script>', '<script src="/commits.js" defer></script>'];
 
-if (!existsSync(serverAsar)) throw new Error(`server.asar not found at ${serverAsar}`);
+if (!serverAsar) throw new Error(`server.asar or app.asar not found in ${appResources}`);
 
 const work = mkdtempSync(join(tmpdir(), "t3-frontend-"));
 try {

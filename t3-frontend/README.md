@@ -4,8 +4,10 @@ Adds a GitHub-style contributions heatmap to the bottom of the T3 Code sidebar: 
 
 ## How to run
 
-1. Start the helper: `node helper.mjs` (to start it at login, put a shortcut to `wscript.exe "<this folder>\start-helper.vbs"` in the Startup folder)
-2. Build the frontend (again after every T3 Code update): `node build.mjs`
+1. Start the helper: `node helper.mjs`. To start it at login:
+   - Windows: put a shortcut to `wscript.exe "<this folder>\start-helper.vbs"` in the Startup folder.
+   - macOS: the LaunchAgent `~/Library/LaunchAgents/com.carrstack.t3-helper.plist` runs `node helper.mjs` at login and restarts it if it exits (log: `helper.log`). Load it with `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.carrstack.t3-helper.plist`.
+2. Build the frontend (again after every T3 Code update): `node build.mjs`. It finds T3 Code under `%LOCALAPPDATA%\Programs\t3code` on Windows and `/Applications/T3 Code*.app` on macOS; set `T3_APP_RESOURCES` to the app's resources folder if it lives elsewhere.
 3. In T3 Code: **View → Use Custom Frontend… → Browse…** → select the `frontend` folder → **Trust and Use**
 
 To undo: **View → Restore Bundled Frontend**.

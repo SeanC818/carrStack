@@ -1,10 +1,10 @@
-# T3 commits panel
+# T3 frontend (contributions + limits)
 
 Adds a GitHub-style contributions heatmap to the bottom of the T3 Code sidebar: your commits per day over the last year, across every T3 project's local repo (GitHub and Azure DevOps alike), matched on each repo's `user.email`, all branches, de-duplicated. Above it, this machine's provider usage limits (session and weekly), which replace the Usage limits block in each chat's details panel.
 
 ## How to run
 
-1. Start the helper: `node helper.mjs` (a Startup-folder shortcut runs `start-helper.vbs` at login)
+1. Start the helper: `node helper.mjs` (to start it at login, put a shortcut to `wscript.exe "<this folder>\start-helper.vbs"` in the Startup folder)
 2. Build the frontend (again after every T3 Code update): `node build.mjs`
 3. In T3 Code: **View → Use Custom Frontend… → Browse…** → select the `frontend` folder → **Trust and Use**
 

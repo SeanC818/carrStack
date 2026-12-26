@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 .state/
 themes/*.staging-*
+t3-frontend/frontend/
+t3-frontend/*.log

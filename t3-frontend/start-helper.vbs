@@ -1,4 +1,4 @@
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 sh.CurrentDirectory = fso.GetParentFolderName(WScript.ScriptFullName)
-sh.R
+sh.Run "node helper.mjs", 0, False
